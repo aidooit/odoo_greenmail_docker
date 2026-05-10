@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Greenmail Email Client</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f5f5f5;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        header {
+            background: #2c3e50;
+            color: white;
+            padding: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        header h1 {
+            font-size: 1.25rem;
+            font-weight: 500;
+        }
+        .toolbar {
+            background: #ecf0f1;
+            padding: 0.75rem 1rem;
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+            border-bottom: 1px solid #bdc3c7;
+            flex-wrap: wrap;
+        }
+        .toolbar input[type="email"] {
+            padding: 0.5rem;
+            border: 1px solid #bdc3c7;
+            border-radius: 4px;
+            width: 200px;
+        }
+        .toolbar button {
+            padding: 0.5rem 1rem;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .toolbar button:hover {
+            background: #2980b9;
+        }
+        .toolbar button.secondary {
+            background: #95a5a6;
+        }
+        .toolbar button.secondary:hover {
+            background: #7f8c8d;
+        }
+        .toolbar button.success {
+            background: #27ae60;
+        }
+        .toolbar button.success:hover {
+            background: #219a52;
+        }
+        .main {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+        .accounts-panel {
+            width: 180px;
+            background: #34495e;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .accounts-header {
+            padding: 0.75rem 1rem;
+            font-weight: 500;
+            border-bottom: 1px solid #2c3e50;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .accounts-header button {
+            background: transparent;
+            border: 1px solid #7f8c8d;
+            color: #bdc3c7;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+        .accounts-header button:hover {
+            background: #2c3e50;
+            color: white;
+        }
+        .accounts-list {
+            flex: 1;
+            overflow-y: auto;
+        }
+        .account-item {
+            padding: 0.6rem 1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #2c3e50;
+        }
+        .account-item:hover {
+            background: #2c3e50;
+        }
+        .account-item.selected {
+            background: #3498db;
+        }
+        .account-item .account-email {
+            flex: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-size: 0.85rem;
+        }
+        .account-item .account-badge {
+            background: #7f8c8d;
+            color: white;
+            padding: 0.1rem 0.4rem;
+            border-radius: 10px;
+            font-size: 0.75rem;
+            margin-left: 0.5rem;
+        }
+        .account-item.selected .account-badge {
+            background: rgba(255,255,255,0.3);
+        }
+        .account-item .remove-btn {
+            background: transparent;
+            border: none;
+            color: #e74c3c;
+            cursor: pointer;
+            padding: 0.2rem;
+            margin-left: 0.25rem;
+            opacity: 0;
+            font-size: 0.9rem;
+        }
+        .account-item:hover .remove-btn {
+            opacity: 0.7;
+        }
+        .account-item .remove-btn:hover {
+            opacity: 1;
+        }
+        .accounts-footer {
+            padding: 0.5rem;
+            border-top: 1px solid #2c3e50;
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+        .accounts-footer button {
+            width: 100%;
+            padding: 0.4rem;
+            background: #2c3e50;
+            color: #bdc3c7;
+            border: 1px dashed #7f8c8d;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+        .accounts-footer button:hover {
+            background: #243342;
+            color: white;
+        }
+        .email-list {
+            width: 300px;
+            background: white;
+            border-right: 1px solid #bdc3c7;
+            overflow-y: auto;
+        }
+        .email-list-header {
+            padding: 0.5rem 1rem;
+            background: #ecf0f1;
+            border-bottom: 1px solid #bdc3c7;
+            font-size: 0.85rem;
+            color: #7f8c8d;
+        }
+        .email-item {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid #ecf0f1;
+            cursor: pointer;
+        }
+        .email-item:hover {
+            background: #ecf0f1;
+        }
+        .email-item.selected {
+            background: #3498db;
+            color: white;
+        }
+        .email-item .subject {
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 0.25rem;
+        }
+        .email-item .from {
+            font-size: 0.85rem;
+            opacity: 0.7;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .email-view {
+            flex: 1;
+            background: white;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .email-header {
+            padding: 1rem;
+            border-bottom: 1px solid #ecf0f1;
+        }
+        .email-header h2 {
+            font-size: 1.25rem;
+            margin-bottom: 0.5rem;
+        }
+        .email-header .meta {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+        }
+        .email-header .meta span {
+            display: block;
+            margin-bottom: 0.25rem;
+        }
+        .email-body {
+            flex: 1;
+            padding: 1rem;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            font-family: inherit;
+        }
+        .empty-state {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: #95a5a6;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            align-items: center;
+            justify-content: center;
+        }
+        .modal.show {
+            display: flex;
+        }
+        .modal-content {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            width: 400px;
+            max-width: 90%;
+        }
+        .modal-content h3 {
+            margin-bottom: 1rem;
+        }
+        .modal-content label {
+            display: block;
+            margin-bottom: 0.25rem;
+            font-weight: 500;
+        }
+        .modal-content input,
+        .modal-content textarea {
+            width: 100%;
+            padding: 0.5rem;
+            border: 1px solid #bdc3c7;
+            border-radius: 4px;
+            margin-bottom: 0.75rem;
+        }
+        .modal-content textarea {
+            height: 100px;
+            resize: vertical;
+        }
+        .modal-buttons {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: flex-end;
+            margin-top: 1rem;
+        }
+        .modal-buttons button {
+            padding: 0.5rem 1rem;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+        .modal-buttons button:hover {
+            background: #2980b9;
+        }
+        .modal-buttons button.secondary {
+            background: #95a5a6;
+        }
+        .modal-buttons button.secondary:hover {
+            background: #7f8c8d;
+        }
+        .status {
+            margin-left: auto;
+            font-size: 0.9rem;
+            color: #7f8c8d;
+        }
+        .status.error {
+            color: #e74c3c;
+        }
+        .status.success {
+            color: #27ae60;
+        }
+        .email-header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 1rem;
+        }
+        .view-toggle {
+            display: flex;
+            gap: 0;
+            flex-shrink: 0;
+        }
+        .view-toggle button {
+            padding: 0.35rem 0.75rem;
+            border: 1px solid #bdc3c7;
+            background: #ecf0f1;
+            color: #7f8c8d;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+        .view-toggle button:first-child {
+            border-radius: 4px 0 0 4px;
+        }
+        .view-toggle button:last-child {
+            border-radius: 0 4px 4px 0;
+            border-left: none;
+        }
+        .view-toggle button.active {
+            background: #3498db;
+            border-color: #3498db;
+            color: white;
+        }
+        .view-toggle button:hover:not(.active) {
+            background: #d5dbdb;
+        }
+        .email-actions {
+            display: flex;
+            gap: 0.75rem;
+            align-items: center;
+        }
+        .reply-btn {
+            padding: 0.35rem 0.75rem;
+            background: #27ae60;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+        .reply-btn:hover {
+            background: #219a52;
+        }
+        .message-id {
+            font-size: 0.75rem;
+            color: #95a5a6;
+            word-break: break-all;
+            margin-top: 0.5rem;
+        }
+        .email-body-html {
+            flex: 1;
+            padding: 0;
+            overflow: hidden;
+        }
+        .email-body-html iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+        .attachments {
+            padding: 1rem;
+            border-top: 1px solid #ecf0f1;
+        }
+        .attachments-header {
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+            color: #7f8c8d;
+            font-size: 0.9rem;
+        }
+        .attachments-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        .attachment-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 0.75rem;
+            background: #ecf0f1;
+            border-radius: 4px;
+            font-size: 0.85rem;
+        }
+        .attachment-item a {
+            color: #3498db;
+            text-decoration: none;
+        }
+        .attachment-item a:hover {
+            text-decoration: underline;
+        }
+        .attachment-item .size {
+            color: #95a5a6;
+            font-size: 0.8rem;
+        }
+        .attachment-icon {
+            width: 16px;
+            height: 16px;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+        .pdf-icon {
+            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23e74c3c'%3E%3Cpath d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 2l5 5h-5V4zm-2.5 9.5c0 .83-.67 1.5-1.5 1.5H8v2H6.5v-5H9c.83 0 1.5.67 1.5 1.5zm5-.5c0 1.11-.89 2-2 2h-1v2h-1.5v-5H14c.55 0 1 .45 1 1zm4.5 0h-1v1h1v1h-1v2h-1.5v-5H20v1z'/%3E%3C/svg%3E") no-repeat center;
+            background-size: contain;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Greenmail Email Client</h1>
+    </header>
+
+    <div class="toolbar">
+        <input type="email" id="emailInput" placeholder="user@example.com" value="test@example.com">
+        <button onclick="fetchEmails()">Fetch</button>
+        <button class="success" onclick="fetchAllKnown()">Fetch All Known</button>
+        <button class="secondary" onclick="showSendModal()">Send Email</button>
+        <span class="status" id="status"></span>
+    </div>
+
+    <div class="main">
+        <div class="accounts-panel">
+            <div class="accounts-header">
+                <span>Accounts</span>
+                <button onclick="clearAllAccounts()" title="Clear all">Clear</button>
+            </div>
+            <div class="accounts-list" id="accountsList">
+                <div class="empty-state" style="font-size: 0.85rem; padding: 1rem;">No accounts yet</div>
+            </div>
+            <div class="accounts-footer">
+                <button onclick="discoverMailboxes()">Discover</button>
+                <button onclick="addMailboxPrompt()">+ Add Account</button>
+            </div>
+        </div>
+        <div class="email-list" id="emailList">
+            <div class="empty-state">Select an account or fetch emails</div>
+        </div>
+        <div class="email-view" id="emailView">
+            <div class="empty-state">Select an email to view</div>
+        </div>
+    </div>
+
+    <div class="modal" id="sendModal">
+        <div class="modal-content">
+            <h3>Send Test Email</h3>
+            <label for="sendTo">To:</label>
+            <input type="email" id="sendTo" placeholder="recipient@example.com">
+
+            <label for="sendFrom">From:</label>
+            <input type="email" id="sendFrom" value="sender@example.com">
+
+            <label for="sendSubject">Subject:</label>
+            <input type="text" id="sendSubject" placeholder="Test email">
+
+            <label for="sendBody">Body:</label>
+            <textarea id="sendBody" placeholder="Email content..."></textarea>
+
+            <div class="modal-buttons">
+                <button class="secondary" onclick="hideSendModal()">Cancel</button>
+                <button onclick="sendEmail()">Send</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'greenmail_known_mailboxes';
+        const VIEW_PREF_KEY = 'greenmail_view_preference';
+        let currentUser = '';
+        let selectedUid = null;
+        let knownMailboxes = {}; // { email: { count: N, lastFetch: timestamp } }
+        let currentEmailData = null; // Store current email for view toggling
+        let viewMode = localStorage.getItem(VIEW_PREF_KEY) || 'html'; // 'text' or 'html'
+        let replyContext = null; // Store In-Reply-To and References for replies
+
+        // Load known mailboxes from localStorage
+        function loadKnownMailboxes() {
+            try {
+                const stored = localStorage.getItem(STORAGE_KEY);
+                if (stored) {
+                    knownMailboxes = JSON.parse(stored);
+                }
+            } catch (e) {
+                knownMailboxes = {};
+            }
+            renderAccountsList();
+        }
+
+        // Save known mailboxes to localStorage
+        function saveKnownMailboxes() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(knownMailboxes));
+        }
+
+        // Add a mailbox to known list
+        function addKnownMailbox(email, count = null) {
+            const normalized = email.toLowerCase().trim();
+            if (!normalized) return;
+
+            if (!knownMailboxes[normalized]) {
+                knownMailboxes[normalized] = { count: count, lastFetch: null };
+            } else if (count !== null) {
+                knownMailboxes[normalized].count = count;
+            }
+            if (count !== null) {
+                knownMailboxes[normalized].lastFetch = Date.now();
+            }
+            saveKnownMailboxes();
+            renderAccountsList();
+        }
+
+        // Remove a mailbox from known list
+        function removeMailbox(email, event) {
+            event.stopPropagation();
+            const normalized = email.toLowerCase().trim();
+            delete knownMailboxes[normalized];
+            saveKnownMailboxes();
+            renderAccountsList();
+
+            if (currentUser.toLowerCase() === normalized) {
+                currentUser = '';
+                document.getElementById('emailList').innerHTML = '<div class="empty-state">Select an account or fetch emails</div>';
+                document.getElementById('emailView').innerHTML = '<div class="empty-state">Select an email to view</div>';
+            }
+        }
+
+        // Clear all accounts
+        function clearAllAccounts() {
+            if (confirm('Remove all accounts from the list?')) {
+                knownMailboxes = {};
+                saveKnownMailboxes();
+                renderAccountsList();
+                currentUser = '';
+                document.getElementById('emailList').innerHTML = '<div class="empty-state">Select an account or fetch emails</div>';
+                document.getElementById('emailView').innerHTML = '<div class="empty-state">Select an email to view</div>';
+            }
+        }
+
+        // Render the accounts sidebar
+        function renderAccountsList() {
+            const list = document.getElementById('accountsList');
+            const emails = Object.keys(knownMailboxes).sort();
+
+            if (emails.length === 0) {
+                list.innerHTML = '<div class="empty-state" style="font-size: 0.85rem; padding: 1rem;">No accounts yet</div>';
+                return;
+            }
+
+            list.innerHTML = emails.map(email => {
+                const data = knownMailboxes[email];
+                const isSelected = currentUser.toLowerCase() === email;
+                const countBadge = data.count !== null ? `<span class="account-badge">${data.count}</span>` : '';
+
+                return `
+                    <div class="account-item ${isSelected ? 'selected' : ''}" onclick="selectMailbox('${email}')">
+                        <span class="account-email" title="${email}">${email}</span>
+                        ${countBadge}
+                        <button class="remove-btn" onclick="removeMailbox('${email}', event)" title="Remove">x</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Select a mailbox and fetch its emails
+        function selectMailbox(email) {
+            document.getElementById('emailInput').value = email;
+            fetchEmails();
+        }
+
+        // Manually add a mailbox
+        function addMailboxPrompt() {
+            const email = prompt('Enter email address:');
+            if (email && email.includes('@')) {
+                addKnownMailbox(email);
+            }
+        }
+
+        // Discover mailboxes from GreenMail
+        async function discoverMailboxes() {
+            setStatus('Discovering mailboxes...');
+
+            try {
+                const response = await fetch('/api/discover-mailboxes');
+                const data = await response.json();
+
+                if (data.mailboxes && data.mailboxes.length > 0) {
+                    data.mailboxes.forEach(email => addKnownMailbox(email));
+                    setStatus(`Discovered ${data.mailboxes.length} mailbox(es)`, false, true);
+                } else {
+                    setStatus('No mailboxes discovered (GreenMail API may not be available)', false);
+                }
+            } catch (error) {
+                setStatus('Discovery failed: ' + error.message, true);
+            }
+        }
+
+        // Fetch emails from all known mailboxes
+        async function fetchAllKnown() {
+            const emails = Object.keys(knownMailboxes);
+            if (emails.length === 0) {
+                setStatus('No known accounts to fetch', true);
+                return;
+            }
+
+            setStatus(`Fetching from ${emails.length} account(s)...`);
+
+            const results = await Promise.allSettled(
+                emails.map(async (email) => {
+                    const response = await fetch(`/api/emails?user=${encodeURIComponent(email)}`);
+                    if (!response.ok) throw new Error('Failed');
+                    const data = await response.json();
+                    return { email, count: data.emails.length };
+                })
+            );
+
+            let successCount = 0;
+            let totalEmails = 0;
+
+            results.forEach((result, index) => {
+                const email = emails[index];
+                if (result.status === 'fulfilled') {
+                    addKnownMailbox(email, result.value.count);
+                    successCount++;
+                    totalEmails += result.value.count;
+                }
+            });
+
+            setStatus(`Fetched ${successCount}/${emails.length} accounts, ${totalEmails} total email(s)`, false, true);
+        }
+
+        function setStatus(msg, isError = false, isSuccess = false) {
+            const status = document.getElementById('status');
+            status.textContent = msg;
+            status.className = 'status';
+            if (isError) status.className += ' error';
+            if (isSuccess) status.className += ' success';
+        }
+
+        async function fetchEmails() {
+            const email = document.getElementById('emailInput').value.trim();
+            if (!email) {
+                setStatus('Please enter an email address', true);
+                return;
+            }
+
+            currentUser = email;
+            setStatus('Fetching...');
+            renderAccountsList(); // Update selection highlight
+
+            try {
+                const response = await fetch(`/api/emails?user=${encodeURIComponent(email)}`);
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.detail || 'Failed to fetch emails');
+                }
+
+                // Add to known mailboxes with count
+                addKnownMailbox(email, data.emails.length);
+
+                renderEmailList(data.emails);
+                setStatus(`${data.emails.length} email(s)`);
+
+                // Clear email view
+                document.getElementById('emailView').innerHTML = '<div class="empty-state">Select an email to view</div>';
+                selectedUid = null;
+            } catch (error) {
+                setStatus(error.message, true);
+                document.getElementById('emailList').innerHTML = '<div class="empty-state">Error loading emails</div>';
+            }
+        }
+
+        function renderEmailList(emails) {
+            const list = document.getElementById('emailList');
+
+            if (emails.length === 0) {
+                list.innerHTML = `
+                    <div class="email-list-header">Inbox for ${escapeHtml(currentUser)}</div>
+                    <div class="empty-state">No emails found</div>
+                `;
+                return;
+            }
+
+            list.innerHTML = `
+                <div class="email-list-header">Inbox for ${escapeHtml(currentUser)} (${emails.length})</div>
+            ` + emails.map(email => `
+                <div class="email-item" onclick="viewEmail(${email.uid})" data-uid="${email.uid}">
+                    <div class="subject">${escapeHtml(email.subject || '(No subject)')}</div>
+                    <div class="from">${escapeHtml(email.from)} - ${email.date}</div>
+                </div>
+            `).join('');
+        }
+
+        async function viewEmail(uid) {
+            if (!currentUser) return;
+
+            setStatus('Loading...');
+
+            // Update selection
+            document.querySelectorAll('.email-item').forEach(el => {
+                el.classList.toggle('selected', el.dataset.uid == uid);
+            });
+            selectedUid = uid;
+
+            try {
+                const response = await fetch(`/api/email/${uid}?user=${encodeURIComponent(currentUser)}`);
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.detail || 'Failed to load email');
+                }
+
+                renderEmailView(data);
+                setStatus('');
+            } catch (error) {
+                setStatus(error.message, true);
+            }
+        }
+
+        function renderEmailView(email) {
+            currentEmailData = email;
+            const view = document.getElementById('emailView');
+            const hasHtml = email.body_html && email.body_html.trim().length > 0;
+
+            // Always default to HTML if available, otherwise text
+            viewMode = hasHtml ? 'html' : 'text';
+
+            const textActive = viewMode === 'text' ? 'active' : '';
+            const htmlActive = viewMode === 'html' ? 'active' : '';
+            const htmlDisabled = hasHtml ? '' : 'disabled';
+
+            const messageIdDisplay = email.message_id ? `<div class="message-id"><strong>Message-Id:</strong> ${escapeHtml(email.message_id)}</div>` : '';
+
+            // Build attachments HTML
+            let attachmentsHtml = '';
+            if (email.attachments && email.attachments.length > 0) {
+                const attachmentItems = email.attachments.map(att => {
+                    const isPdf = att.filename.toLowerCase().endsWith('.pdf');
+                    const icon = isPdf ? '<span class="attachment-icon pdf-icon"></span>' : '';
+                    return `<div class="attachment-item">
+                        ${icon}
+                        <a href="/api/attachment/${email.uid}/${att.index}?user=${encodeURIComponent(currentUser)}"
+                           download="${escapeHtml(att.filename)}">
+                            ${escapeHtml(att.filename)}
+                        </a>
+                        <span class="size">(${formatFileSize(att.size)})</span>
+                    </div>`;
+                }).join('');
+
+                attachmentsHtml = `
+                    <div class="attachments">
+                        <div class="attachments-header">Attachments (${email.attachments.length})</div>
+                        <div class="attachments-list">${attachmentItems}</div>
+                    </div>
+                `;
+            }
+
+            view.innerHTML = `
+                <div class="email-header">
+                    <div class="email-header-row">
+                        <div>
+                            <h2>${escapeHtml(email.subject || '(No subject)')}</h2>
+                            <div class="meta">
+                                <span><strong>From:</strong> ${escapeHtml(email.from)}</span>
+                                <span><strong>To:</strong> ${escapeHtml(email.to)}</span>
+                                <span><strong>Date:</strong> ${email.date}</span>
+                            </div>
+                            ${messageIdDisplay}
+                        </div>
+                        <div class="email-actions">
+                            <button class="reply-btn" onclick="replyToEmail()">Reply</button>
+                            <div class="view-toggle">
+                                <button class="${textActive}" onclick="setViewMode('text')">Text</button>
+                                <button class="${htmlActive}" onclick="setViewMode('html')" ${htmlDisabled}>HTML</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div id="emailBodyContainer"></div>
+                ${attachmentsHtml}
+            `;
+
+            renderEmailBody();
+        }
+
+        function setViewMode(mode) {
+            if (mode === 'html' && (!currentEmailData.body_html || !currentEmailData.body_html.trim())) {
+                return; // No HTML available
+            }
+            viewMode = mode;
+            localStorage.setItem(VIEW_PREF_KEY, mode);
+
+            // Update toggle button states
+            document.querySelectorAll('.view-toggle button').forEach(btn => {
+                btn.classList.toggle('active', btn.textContent.toLowerCase() === mode);
+            });
+
+            renderEmailBody();
+        }
+
+        function renderEmailBody() {
+            const container = document.getElementById('emailBodyContainer');
+            if (!container || !currentEmailData) return;
+
+            if (viewMode === 'html' && currentEmailData.body_html && currentEmailData.body_html.trim()) {
+                container.className = 'email-body-html';
+                const iframe = document.createElement('iframe');
+                iframe.sandbox = 'allow-same-origin';
+                iframe.srcdoc = currentEmailData.body_html;
+                container.innerHTML = '';
+                container.appendChild(iframe);
+            } else {
+                container.className = 'email-body';
+                container.textContent = currentEmailData.body || '';
+            }
+        }
+
+        function showSendModal() {
+            // Clear reply context for new composition
+            replyContext = null;
+            // Pre-fill "To" with current user if set
+            if (currentUser) {
+                document.getElementById('sendTo').value = currentUser;
+            }
+            document.getElementById('sendModal').classList.add('show');
+        }
+
+        function hideSendModal() {
+            document.getElementById('sendModal').classList.remove('show');
+            replyContext = null; // Clear reply context when closing modal
+        }
+
+        function replyToEmail() {
+            if (!currentEmailData) return;
+
+            // Extract email address from "From" field (may be "Name <email@example.com>" format)
+            let replyTo = currentEmailData.from;
+            const emailMatch = replyTo.match(/<([^>]+)>/);
+            if (emailMatch) {
+                replyTo = emailMatch[1];
+            }
+
+            // Set up reply context for threading headers
+            const originalMessageId = currentEmailData.message_id;
+            if (originalMessageId) {
+                // References should include original References + original Message-Id
+                let references = currentEmailData.references || '';
+                if (references) {
+                    references = references.trim() + ' ' + originalMessageId;
+                } else {
+                    references = originalMessageId;
+                }
+                replyContext = {
+                    in_reply_to: originalMessageId,
+                    references: references
+                };
+            } else {
+                replyContext = null;
+            }
+
+            // Pre-fill the compose form
+            document.getElementById('sendTo').value = replyTo;
+            document.getElementById('sendFrom').value = currentUser || 'sender@example.com';
+
+            // Add "Re: " prefix if not already present
+            let subject = currentEmailData.subject || '';
+            if (!subject.toLowerCase().startsWith('re:')) {
+                subject = 'Re: ' + subject;
+            }
+            document.getElementById('sendSubject').value = subject;
+
+            // Clear body for fresh reply
+            document.getElementById('sendBody').value = '';
+
+            // Show the modal
+            document.getElementById('sendModal').classList.add('show');
+        }
+
+        async function sendEmail() {
+            const to = document.getElementById('sendTo').value.trim();
+            const from_addr = document.getElementById('sendFrom').value.trim();
+            const subject = document.getElementById('sendSubject').value.trim();
+            const body = document.getElementById('sendBody').value;
+
+            if (!to || !subject) {
+                alert('Please fill in To and Subject fields');
+                return;
+            }
+
+            // Build request payload
+            const payload = { to, from_addr, subject, body };
+
+            // Add threading headers if this is a reply
+            if (replyContext) {
+                if (replyContext.in_reply_to) {
+                    payload.in_reply_to = replyContext.in_reply_to;
+                }
+                if (replyContext.references) {
+                    payload.references = replyContext.references;
+                }
+            }
+
+            try {
+                const response = await fetch('/api/send', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.detail || 'Failed to send email');
+                }
+
+                hideSendModal();
+                setStatus('Email sent!', false, true);
+
+                // Add recipient to known mailboxes
+                addKnownMailbox(to);
+
+                // Clear form
+                document.getElementById('sendSubject').value = '';
+                document.getElementById('sendBody').value = '';
+
+                // Refresh if viewing same inbox
+                if (currentUser === to) {
+                    setTimeout(fetchEmails, 500);
+                }
+            } catch (error) {
+                alert('Error sending email: ' + error.message);
+            }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+        }
+
+        // Close modal on outside click
+        document.getElementById('sendModal').addEventListener('click', function(e) {
+            if (e.target === this) hideSendModal();
+        });
+
+        // Enter key to fetch
+        document.getElementById('emailInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') fetchEmails();
+        });
+
+        // Initialize on page load
+        loadKnownMailboxes();
+    </script>
+</body>
+</html>
